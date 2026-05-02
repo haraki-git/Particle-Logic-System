@@ -87,6 +87,36 @@ export default function App() {
   const [isExploding, setIsExploding] = useState(false);
   const [showInfo, setShowInfo] = useState(true);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const audioContextRef = useRef<AudioContext | null>(null);
+
+  // Audio utility
+  const playTransitionSound = (freq: number) => {
+    try {
+      if (!audioContextRef.current) {
+        audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      }
+      const ctx = audioContextRef.current;
+      if (ctx.state === 'suspended') ctx.resume();
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(freq / 2, ctx.currentTime + 0.5);
+
+      gain.gain.setValueAtTime(0.1, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start();
+      osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {
+      console.warn('Audio playback failed:', e);
+    }
+  };
 
   // Helper to get text coordinates
   const getCoordinates = useCallback((text: string) => {
@@ -218,12 +248,16 @@ export default function App() {
 
   const nextNumber = () => {
     setIsExploding(true);
-    setCurrentNumber(prev => (prev < 10 ? prev + 1 : 1));
+    const next = currentNumber < 10 ? currentNumber + 1 : 1;
+    setCurrentNumber(next);
+    playTransitionSound(220 + next * 40);
   };
 
   const prevNumber = () => {
     setIsExploding(true);
-    setCurrentNumber(prev => (prev > 1 ? prev - 1 : 10));
+    const prev = currentNumber > 1 ? currentNumber - 1 : 10;
+    setCurrentNumber(prev);
+    playTransitionSound(220 + prev * 40);
   };
 
   useEffect(() => {
@@ -390,7 +424,7 @@ export default function App() {
               </li>
             </ul>
             <button 
-              onClick={() => setShowInfo(false)}
+              onClick={() => { setShowInfo(false); playTransitionSound(440); }}
               className={`mt-8 w-full py-3 font-bold rounded-xl transition-all active:scale-95 text-sm uppercase tracking-widest ${
                 theme === 'dark' 
                   ? 'bg-cyan-400 text-black hover:bg-cyan-300 shadow-[0_4px_20px_rgba(34,211,238,0.4)]' 
