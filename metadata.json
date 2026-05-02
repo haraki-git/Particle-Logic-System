@@ -1,0 +1,6 @@
+{
+  "name": "Particle Numbers",
+  "description": "An interactive particle simulation that transforms into numbers with physics-based movement and mouse interaction.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
